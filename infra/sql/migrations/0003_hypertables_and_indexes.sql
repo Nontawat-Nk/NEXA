@@ -1,0 +1,33 @@
+select create_hypertable('prices_ohlcv', 'ts', if_not_exists => true);
+select create_hypertable('trade_ticks', 'ts', if_not_exists => true);
+select create_hypertable('futures_open_interest', 'ts', if_not_exists => true);
+select create_hypertable('funding_rates', 'ts', if_not_exists => true);
+select create_hypertable('long_short_ratios', 'ts', if_not_exists => true);
+select create_hypertable('liquidations', 'ts', if_not_exists => true);
+select create_hypertable('orderbook_snapshots', 'ts', if_not_exists => true);
+select create_hypertable('exchange_flows', 'ts', if_not_exists => true);
+select create_hypertable('stablecoin_metrics', 'ts', if_not_exists => true);
+select create_hypertable('whale_transfers', 'ts', if_not_exists => true);
+select create_hypertable('bridge_flows', 'ts', if_not_exists => true);
+select create_hypertable('chain_metrics', 'ts', if_not_exists => true);
+select create_hypertable('protocol_fundamentals', 'ts', if_not_exists => true);
+select create_hypertable('asset_scores', 'ts', if_not_exists => true);
+select create_hypertable('sector_scores', 'ts', if_not_exists => true);
+select create_hypertable('chain_scores', 'ts', if_not_exists => true);
+select create_hypertable('market_regimes', 'ts', if_not_exists => true);
+
+create index if not exists ix_prices_ohlcv_asset_timeframe_ts_desc on prices_ohlcv(asset_id, timeframe, ts desc);
+create index if not exists ix_trade_ticks_asset_ts_desc on trade_ticks(asset_id, ts desc);
+create index if not exists ix_open_interest_asset_exchange_ts_desc on futures_open_interest(asset_id, exchange_id, ts desc);
+create index if not exists ix_funding_rates_asset_exchange_ts_desc on funding_rates(asset_id, exchange_id, ts desc);
+create index if not exists ix_liquidations_asset_exchange_ts_desc on liquidations(asset_id, exchange_id, ts desc);
+create index if not exists ix_exchange_flows_asset_exchange_ts_desc on exchange_flows(asset_id, exchange_id, ts desc);
+create index if not exists ix_chain_metrics_chain_metric_ts_desc on chain_metrics(chain_id, metric_name, ts desc);
+create index if not exists ix_protocol_fundamentals_protocol_metric_ts_desc on protocol_fundamentals(protocol_name, metric_name, ts desc);
+create index if not exists ix_asset_scores_asset_timeframe_ts_desc on asset_scores(asset_id, timeframe, ts desc);
+create index if not exists ix_sector_scores_sector_timeframe_ts_desc on sector_scores(sector_id, timeframe, ts desc);
+create index if not exists ix_chain_scores_chain_timeframe_ts_desc on chain_scores(chain_id, timeframe, ts desc);
+create index if not exists ix_market_regimes_ts_desc on market_regimes(ts desc);
+create index if not exists ix_alert_events_fired_at_desc on alert_events(fired_at desc);
+create index if not exists ix_alert_rules_scope on alert_rules(scope_type, scope_ref);
+

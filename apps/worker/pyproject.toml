@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crypto-intel-worker"
+version = "0.1.0"
+description = "Background scheduler and worker for the Crypto Market Intelligence Platform"
+requires-python = ">=3.11"
+dependencies = [
+  "apscheduler>=3.10.4,<4.0.0",
+  "httpx>=0.28.0,<1.0.0",
+  "pydantic>=2.10.0,<3.0.0",
+  "pydantic-settings>=2.7.0,<3.0.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["worker_app*"]
+
