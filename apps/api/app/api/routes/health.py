@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.config import get_settings
-from app.schemas.common import HealthResponse
+from app.schemas.system import HealthResponse
+from app.services.status_service import build_health_response
 
 
 router = APIRouter()
@@ -9,6 +10,4 @@ router = APIRouter()
 
 @router.get("/health", response_model=HealthResponse)
 def healthcheck() -> HealthResponse:
-    settings = get_settings()
-    return HealthResponse(status="ok", app=settings.app_name)
-
+    return build_health_response(get_settings())

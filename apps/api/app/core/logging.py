@@ -3,8 +3,11 @@ from __future__ import annotations
 import logging
 from logging.config import dictConfig
 
+from app.core.config import get_settings
+
 
 def configure_logging() -> None:
+    settings = get_settings()
     dictConfig(
         {
             "version": 1,
@@ -20,8 +23,7 @@ def configure_logging() -> None:
                     "formatter": "default",
                 }
             },
-            "root": {"handlers": ["console"], "level": "INFO"},
+            "root": {"handlers": ["console"], "level": settings.log_level.value},
         }
     )
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
-

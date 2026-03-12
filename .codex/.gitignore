@@ -1,0 +1,4 @@
+# Local Codex-only files. Keep secrets and personal overrides out of the repo.
+local.toml
+*.local.toml
+secrets/

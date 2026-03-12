@@ -1,20 +1,30 @@
 import Link from "next/link";
 
+import { AutoRefresh } from "@/components/auto-refresh";
 import { HeatmapChart } from "@/components/charts/heatmap-chart";
 import { PriceChart } from "@/components/charts/price-chart";
 import { LiveMarketPulse } from "@/components/live-market-pulse";
 import { MetricCard } from "@/components/metric-card";
 import { SectionCard } from "@/components/section-card";
 import { SimpleTable } from "@/components/simple-table";
-import { getAssetDetail, getMarketOverview } from "@/lib/api";
+import { getApiBaseUrl, getAssetDetail, getDataModeLabel, getMarketOverview } from "@/lib/api";
 import { formatMoney, formatPercent } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const overview = await getMarketOverview();
   const btc = await getAssetDetail("BTC");
+  const latestBtcPoint = btc.ohlcv[btc.ohlcv.length - 1];
+  const snapshotLabel = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(new Date(latestBtcPoint?.ts ?? overview.regime.ts));
 
   return (
     <div className="space-y-6">
+      <AutoRefresh intervalMs={15000} />
       <section className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
         <div className="panel-sheen rounded-[34px] border border-border p-7 shadow-panel">
           <p className="font-mono text-[11px] uppercase tracking-[0.34em] text-muted">Regime dashboard</p>
@@ -24,6 +34,15 @@ export default async function HomePage() {
           <p className="mt-4 max-w-2xl text-base leading-7 text-muted">
             NEXA merges derivatives heat, stablecoin liquidity, chain leadership, and flow context into one operator view.
           </p>
+          <div className="mt-5 flex flex-wrap gap-3 text-xs text-muted">
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-emerald-200">
+              Data mode: {getDataModeLabel()}
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2">
+              API: {getApiBaseUrl()}
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2">BTC snapshot: {snapshotLabel} UTC</span>
+          </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/radar"
@@ -154,4 +173,3 @@ export default async function HomePage() {
     </div>
   );
 }
-

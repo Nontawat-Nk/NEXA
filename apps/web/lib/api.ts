@@ -3,6 +3,7 @@ import type { AlertEvent, AssetDetail, AssetOverview, MarketOverview } from "@cr
 import { buildMockAssetDetail, mockAlerts, mockOverview, mockRadar } from "@/lib/mocks";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+const allowMockFallback = process.env.NEXT_PUBLIC_ALLOW_MOCK_FALLBACK === "true";
 
 export type CapitalFlowPayload = {
   chains: Array<{ name: string; score: number; stablecoinFlow: number; tvlDelta7d: number }>;
@@ -194,20 +195,44 @@ type AlertWire = {
 async function fetchJson<T>(path: string, fallback: T): Promise<T> {
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
-      next: { revalidate: 15 },
+      cache: "no-store",
     });
     if (!response.ok) {
       throw new Error(`Request failed: ${response.status}`);
     }
     return (await response.json()) as T;
-  } catch {
-    return fallback;
+  } catch (error) {
+    if (allowMockFallback) {
+      console.warn(`[NEXA WEB] Falling back to mock data for ${path}.`, error);
+      return fallback;
+    }
+
+    const message = error instanceof Error ? error.message : "Unknown fetch error";
+    throw new Error(
+      `Live API request failed for ${path}. Start the API service or set NEXT_PUBLIC_ALLOW_MOCK_FALLBACK=true to use mock data. ${message}`,
+    );
   }
+}
+
+export function isMockFallbackEnabled(): boolean {
+  return allowMockFallback;
+}
+
+export function getApiBaseUrl(): string {
+  return apiBaseUrl;
+}
+
+export function getDataModeLabel(): string {
+  return allowMockFallback ? "live-with-mock-fallback" : "live-only";
+}
+
+function normalizeTimestamp(value: string): string {
+  return new Date(value).toISOString();
 }
 
 function mapRegime(data: RegimeWire): MarketOverview["regime"] {
   return {
-    ts: data.ts,
+    ts: normalizeTimestamp(data.ts),
     regime: data.regime,
     confidence: data.confidence ?? 0,
     btcTrendScore: data.btc_trend_score ?? data.btcTrendScore ?? 0,
@@ -232,6 +257,52 @@ function mapAsset(data: AssetWire): AssetOverview {
     compositeScore: data.composite_score ?? data.compositeScore ?? 0,
     chain: data.chain,
     sector: data.sector,
+  };
+}
+
+function mapOhlcvPoints(points: AssetDetail["ohlcv"]): AssetDetail["ohlcv"] {
+  return points.map((point) => ({
+    ...point,
+    ts: normalizeTimestamp(point.ts),
+  }));
+}
+
+function mapAssetDetailWire(wire: AssetDetailWire): AssetDetail {
+  return {
+    overview: mapAsset(wire.overview),
+    ohlcv: mapOhlcvPoints(wire.ohlcv),
+    derivatives: {
+      openInterest: wire.derivatives.open_interest ?? wire.derivatives.openInterest ?? 0,
+      fundingRate: wire.derivatives.funding_rate ?? wire.derivatives.fundingRate ?? 0,
+      longShortRatio: wire.derivatives.long_short_ratio ?? wire.derivatives.longShortRatio ?? 0,
+      shortLiquidations1h: wire.derivatives.short_liquidations_1h ?? wire.derivatives.shortLiquidations1h ?? 0,
+      longLiquidations1h: wire.derivatives.long_liquidations_1h ?? wire.derivatives.longLiquidations1h ?? 0,
+    },
+    flows: {
+      stablecoinNetflow: wire.flows.stablecoin_netflow ?? wire.flows.stablecoinNetflow ?? 0,
+      exchangeNetflow: wire.flows.exchange_netflow ?? wire.flows.exchangeNetflow ?? 0,
+      bridgeInflow: wire.flows.bridge_inflow ?? wire.flows.bridgeInflow ?? 0,
+      whaleBias: wire.flows.whale_bias ?? wire.flows.whaleBias ?? "mixed",
+    },
+    signal: {
+      symbol: wire.signal.symbol,
+      timeframe: wire.signal.timeframe,
+      squeezeRiskScore: wire.signal.squeeze_risk_score ?? wire.signal.squeezeRiskScore ?? 0,
+      accumulationScore: wire.signal.accumulation_score ?? wire.signal.accumulationScore ?? 0,
+      distributionScore: wire.signal.distribution_score ?? wire.signal.distributionScore ?? 0,
+      momentumScore: wire.signal.momentum_score ?? wire.signal.momentumScore ?? 0,
+      relativeStrengthScore: wire.signal.relative_strength_score ?? wire.signal.relativeStrengthScore ?? 0,
+      crowdingScore: wire.signal.crowding_score ?? wire.signal.crowdingScore ?? 0,
+      onchainScore: wire.signal.onchain_score ?? wire.signal.onchainScore ?? 0,
+      compositeScore: wire.signal.composite_score ?? wire.signal.compositeScore ?? 0,
+      reasons: wire.signal.reasons ?? [],
+    },
+    orderbook: {
+      bidDepth1pct: wire.orderbook.bid_depth_1pct ?? wire.orderbook.bidDepth1pct ?? 0,
+      askDepth1pct: wire.orderbook.ask_depth_1pct ?? wire.orderbook.askDepth1pct ?? 0,
+      imbalance1pct: wire.orderbook.imbalance_1pct ?? wire.orderbook.imbalance1pct ?? 0,
+      spreadBps: wire.orderbook.spread_bps ?? wire.orderbook.spreadBps ?? 0,
+    },
   };
 }
 
@@ -341,45 +412,12 @@ export async function getAssetDetail(symbol: string): Promise<AssetDetail> {
   const fallback = buildMockAssetDetail(symbol.toUpperCase());
   const data = await fetchJson<AssetDetailWire | AssetDetail>(`/api/v1/assets/${symbol}`, fallback);
   if ("overview" in data && "change_24h" in data.overview) {
-    const wire = data as AssetDetailWire;
-    return {
-      overview: mapAsset(wire.overview),
-      ohlcv: wire.ohlcv,
-      derivatives: {
-        openInterest: wire.derivatives.open_interest ?? wire.derivatives.openInterest ?? 0,
-        fundingRate: wire.derivatives.funding_rate ?? wire.derivatives.fundingRate ?? 0,
-        longShortRatio: wire.derivatives.long_short_ratio ?? wire.derivatives.longShortRatio ?? 0,
-        shortLiquidations1h: wire.derivatives.short_liquidations_1h ?? wire.derivatives.shortLiquidations1h ?? 0,
-        longLiquidations1h: wire.derivatives.long_liquidations_1h ?? wire.derivatives.longLiquidations1h ?? 0,
-      },
-      flows: {
-        stablecoinNetflow: wire.flows.stablecoin_netflow ?? wire.flows.stablecoinNetflow ?? 0,
-        exchangeNetflow: wire.flows.exchange_netflow ?? wire.flows.exchangeNetflow ?? 0,
-        bridgeInflow: wire.flows.bridge_inflow ?? wire.flows.bridgeInflow ?? 0,
-        whaleBias: wire.flows.whale_bias ?? wire.flows.whaleBias ?? "mixed",
-      },
-      signal: {
-        symbol: wire.signal.symbol,
-        timeframe: wire.signal.timeframe,
-        squeezeRiskScore: wire.signal.squeeze_risk_score ?? wire.signal.squeezeRiskScore ?? 0,
-        accumulationScore: wire.signal.accumulation_score ?? wire.signal.accumulationScore ?? 0,
-        distributionScore: wire.signal.distribution_score ?? wire.signal.distributionScore ?? 0,
-        momentumScore: wire.signal.momentum_score ?? wire.signal.momentumScore ?? 0,
-        relativeStrengthScore: wire.signal.relative_strength_score ?? wire.signal.relativeStrengthScore ?? 0,
-        crowdingScore: wire.signal.crowding_score ?? wire.signal.crowdingScore ?? 0,
-        onchainScore: wire.signal.onchain_score ?? wire.signal.onchainScore ?? 0,
-        compositeScore: wire.signal.composite_score ?? wire.signal.compositeScore ?? 0,
-        reasons: wire.signal.reasons ?? [],
-      },
-      orderbook: {
-        bidDepth1pct: wire.orderbook.bid_depth_1pct ?? wire.orderbook.bidDepth1pct ?? 0,
-        askDepth1pct: wire.orderbook.ask_depth_1pct ?? wire.orderbook.askDepth1pct ?? 0,
-        imbalance1pct: wire.orderbook.imbalance_1pct ?? wire.orderbook.imbalance1pct ?? 0,
-        spreadBps: wire.orderbook.spread_bps ?? wire.orderbook.spreadBps ?? 0,
-      },
-    };
+    return mapAssetDetailWire(data as AssetDetailWire);
   }
-  return data as AssetDetail;
+  return {
+    ...(data as AssetDetail),
+    ohlcv: mapOhlcvPoints((data as AssetDetail).ohlcv),
+  };
 }
 
 export async function getAlerts(): Promise<AlertEvent[]> {

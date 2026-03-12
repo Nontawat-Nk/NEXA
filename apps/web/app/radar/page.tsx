@@ -1,9 +1,12 @@
+import { AutoRefresh } from "@/components/auto-refresh";
 import { ScatterChart } from "@/components/charts/scatter-chart";
 import { SectionCard } from "@/components/section-card";
 import { SignalBreakdown } from "@/components/signal-breakdown";
 import { SimpleTable } from "@/components/simple-table";
 import { getAssetDetail, getRadar } from "@/lib/api";
 import { formatMoney } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export default async function RadarPage() {
   const radar = await getRadar();
@@ -12,6 +15,7 @@ export default async function RadarPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh intervalMs={10000} />
       <section className="panel-sheen rounded-[34px] border border-border p-7 shadow-panel">
         <p className="font-mono text-[11px] uppercase tracking-[0.34em] text-muted">Trade radar</p>
         <h1 className="mt-4 text-4xl font-semibold text-ink">Scan derivatives crowding and find the setups worth tracking now.</h1>
@@ -52,4 +56,3 @@ export default async function RadarPage() {
     </div>
   );
 }
-

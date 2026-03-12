@@ -3,6 +3,8 @@ import { SectionCard } from "@/components/section-card";
 import { SimpleTable } from "@/components/simple-table";
 import { getAlerts } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 export default async function AlertsPage() {
   const alerts = await getAlerts();
 
@@ -53,4 +55,3 @@ export default async function AlertsPage() {
     </div>
   );
 }
-

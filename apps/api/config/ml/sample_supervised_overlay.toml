@@ -1,0 +1,26 @@
+run_name = "sample_supervised_overlay"
+interval = "1m"
+symbols = ["BTCUSDT", "ETHUSDT"]
+strategies = ["spot_trend_rotation", "futures_momentum_orderflow"]
+models = ["logistic_regression", "random_forest", "gradient_boosting"]
+label_horizon_bars = 3
+positive_return_threshold_bps = 0.0
+prediction_threshold = 0.55
+output_root = "artifacts/ml"
+
+[split]
+train_fraction = 0.6
+validation_fraction = 0.2
+test_fraction = 0.2
+
+[walk_forward]
+enabled = true
+train_samples = 50
+test_samples = 25
+step_samples = 25
+
+[simulation]
+spot_fee_bps = "10"
+spot_slippage_bps = "5"
+futures_fee_bps = "4"
+futures_slippage_bps = "3"

@@ -1,0 +1,39 @@
+Metadata-Version: 2.4
+Name: crypto-intel-api
+Version: 0.1.0
+Summary: FastAPI backend for the Crypto Market Intelligence Platform
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi<1.0.0,>=0.115.0
+Requires-Dist: uvicorn[standard]<1.0.0,>=0.34.0
+Requires-Dist: pydantic<3.0.0,>=2.10.0
+Requires-Dist: pydantic-settings<3.0.0,>=2.7.0
+Requires-Dist: alembic<2.0.0,>=1.14.0
+Requires-Dist: sqlalchemy<3.0.0,>=2.0.36
+Requires-Dist: psycopg[binary]<4.0.0,>=3.2.0
+Requires-Dist: python-json-logger<3.0.0,>=2.0.7
+Requires-Dist: httpx<1.0.0,>=0.28.0
+Requires-Dist: redis<6.0.0,>=5.2.0
+Requires-Dist: websockets<16.0.0,>=15.0.0
+Provides-Extra: dev
+Requires-Dist: pytest<9.0.0,>=8.3.0; extra == "dev"
+Requires-Dist: pytest-asyncio<1.0.0,>=0.25.0; extra == "dev"
+
+# NEXA API
+
+Infrastructure baseline for the backend service:
+
+- typed settings
+- environment loading from repository root or `apps/api/.env`
+- SQLAlchemy engine and session management
+- Alembic migration scaffolding
+- FastAPI bootstrap with `/health` and `/status`
+- market data ingestion modules under `app.market_data`
+
+## Local market data commands
+
+```powershell
+cd apps/api
+.venv\Scripts\python.exe -m app.market_data.scripts.backfill_binance --symbols BTCUSDT,ETHUSDT --intervals 1m --start-time 2026-03-01T00:00:00Z
+.venv\Scripts\python.exe -m app.market_data.scripts.run_binance_live --symbols BTCUSDT,ETHUSDT --intervals 1m --depth-levels 20 --depth-speed-ms 100
+```

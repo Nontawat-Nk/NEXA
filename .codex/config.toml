@@ -1,0 +1,18 @@
+# Project-scoped Codex config for NEXA.
+# Keep this file limited to keys verified in the current Codex installation.
+# Do not store secrets, auth tokens, or machine-specific paths here.
+
+personality = "pragmatic"
+
+# Optional project-wide override.
+# Leave commented unless the team deliberately pins a specific model for this repo.
+# model = "gpt-5.4"
+
+# Optional project-wide override for heavier reasoning on complex tasks.
+# This key exists in the current user config, but it is intentionally not forced here.
+# model_reasoning_effort = "xhigh"
+
+[windows]
+# The only verified key in this table from the current user config is `sandbox`.
+# Keep sandbox choice in user config by default because it is machine- and trust-dependent.
+# sandbox = "elevated"

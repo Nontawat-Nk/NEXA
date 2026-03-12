@@ -27,13 +27,11 @@ from app.services.adapters.interfaces import (
 
 
 UNIVERSE: List[AssetDescriptor] = [
-    AssetDescriptor("BTC", "Bitcoin", "Bitcoin", "Store of Value", 81650.0, 1610_000_000_000.0),
-    AssetDescriptor("ETH", "Ethereum", "Ethereum", "L1", 4210.0, 520_000_000_000.0),
-    AssetDescriptor("SOL", "Solana", "Solana", "L1", 212.0, 97_000_000_000.0),
-    AssetDescriptor("AAVE", "Aave", "Ethereum", "DeFi", 182.0, 2_900_000_000.0),
-    AssetDescriptor("ONDO", "Ondo Finance", "Ethereum", "RWA", 1.48, 2_100_000_000.0),
-    AssetDescriptor("FET", "Fetch.ai", "Ethereum", "AI", 3.15, 7_500_000_000.0),
-    AssetDescriptor("PEPE", "Pepe", "Ethereum", "Meme", 0.0000122, 5_100_000_000.0),
+    AssetDescriptor("BTC", "Bitcoin", "Bitcoin", "Store of Value", 70_800.0, 1_410_000_000_000.0),
+    AssetDescriptor("ETH", "Ethereum", "Ethereum", "L1", 2_070.0, 249_000_000_000.0),
+    AssetDescriptor("SOL", "Solana", "Solana", "L1", 86.8, 49_000_000_000.0),
+    AssetDescriptor("NEAR", "NEAR Protocol", "NEAR", "L1", 3.12, 3_500_000_000.0),
+    AssetDescriptor("BCH", "Bitcoin Cash", "Bitcoin Cash", "Store of Value", 328.0, 6_500_000_000.0),
 ]
 
 
@@ -208,4 +206,3 @@ class MockGlassnodeAdapter(GlassnodeAdapter):
             whale_bias=whale_bias,
             onchain_accumulation=round(accumulation, 2),
         )
-

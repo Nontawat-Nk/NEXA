@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { AutoRefresh } from "@/components/auto-refresh";
 import { PriceChart } from "@/components/charts/price-chart";
 import { MetricCard } from "@/components/metric-card";
 import { SectionCard } from "@/components/section-card";
@@ -7,6 +8,8 @@ import { SignalBreakdown } from "@/components/signal-breakdown";
 import { SimpleTable } from "@/components/simple-table";
 import { getAssetDetail } from "@/lib/api";
 import { formatMoney, formatPercent } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export default async function AssetPage({ params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = await params;
@@ -18,6 +21,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
 
   return (
     <div className="space-y-6">
+      <AutoRefresh intervalMs={10000} />
       <section className="panel-sheen rounded-[34px] border border-border p-7 shadow-panel">
         <p className="font-mono text-[11px] uppercase tracking-[0.34em] text-muted">Asset drilldown</p>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">

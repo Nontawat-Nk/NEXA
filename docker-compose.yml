@@ -1,103 +1,75 @@
 services:
-  postgres:
-    image: timescale/timescaledb:latest-pg16
-    container_name: crypto-intel-postgres
+  db:
+    image: postgres:16-alpine
+    container_name: nexa-db
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-crypto_intel}
-      POSTGRES_USER: ${POSTGRES_USER:-crypto}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crypto}
+      POSTGRES_DB: ${POSTGRES_DB:-nexa}
+      POSTGRES_USER: ${POSTGRES_USER:-nexa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexa}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./infra/sql/migrations:/docker-entrypoint-initdb.d/01-migrations
-      - ./infra/sql/seeds:/docker-entrypoint-initdb.d/02-seeds
-      - ./infra/sql/views:/docker-entrypoint-initdb.d/03-views
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crypto} -d ${POSTGRES_DB:-crypto_intel}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexa} -d ${POSTGRES_DB:-nexa}"]
       interval: 10s
       timeout: 5s
       retries: 10
 
   redis:
-    image: redis:7.4-alpine
-    container_name: crypto-intel-redis
+    image: redis:7-alpine
+    container_name: nexa-redis
     restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
-      timeout: 3s
+      timeout: 5s
       retries: 10
 
   api:
     build:
       context: .
-      dockerfile: infra/docker/api.Dockerfile
-    container_name: crypto-intel-api
+      dockerfile: Dockerfile
+    container_name: nexa-api
     restart: unless-stopped
     env_file:
-      - apps/api/.env.example
+      - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://crypto:crypto@postgres:5432/crypto_intel
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-nexa}:${POSTGRES_PASSWORD:-nexa}@db:5432/${POSTGRES_DB:-nexa}
       REDIS_URL: redis://redis:6379/0
-      DATA_PROVIDER_MODE: mock
       API_HOST: 0.0.0.0
       API_PORT: 8000
     ports:
       - "${API_PORT:-8000}:8000"
-    volumes:
-      - ./apps/api:/app/apps/api
-      - ./infra/sql:/app/infra/sql
+    command: >-
+      sh -c "alembic upgrade head &&
+      uvicorn app.main:app --host 0.0.0.0 --port 8000"
     depends_on:
-      postgres:
+      db:
         condition: service_healthy
       redis:
         condition: service_healthy
 
-  worker:
+  dashboard:
     build:
       context: .
-      dockerfile: infra/docker/worker.Dockerfile
-    container_name: crypto-intel-worker
+      dockerfile: apps/dashboard/Dockerfile
+    container_name: nexa-dashboard
     restart: unless-stopped
     env_file:
-      - apps/worker/.env.example
+      - .env
     environment:
-      API_BASE_URL: http://api:8000
-      REDIS_URL: redis://redis:6379/0
-      DATA_PROVIDER_MODE: mock
-    volumes:
-      - ./apps/worker:/app/apps/worker
-      - ./apps/api:/app/apps/api
-    depends_on:
-      api:
-        condition: service_started
-      redis:
-        condition: service_healthy
-
-  web:
-    build:
-      context: .
-      dockerfile: infra/docker/web.Dockerfile
-    container_name: crypto-intel-web
-    restart: unless-stopped
-    env_file:
-      - apps/web/.env.example
-    environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:${API_PORT:-8000}
-      PORT: 3000
+      DASHBOARD_API_BASE_URL: http://api:8000
+      DASHBOARD_PORT: ${DASHBOARD_PORT:-8501}
     ports:
-      - "${WEB_PORT:-3000}:3000"
-    volumes:
-      - ./apps/web:/app/apps/web
-      - ./packages:/app/packages
+      - "${DASHBOARD_PORT:-8501}:8501"
     depends_on:
-      api:
-        condition: service_started
+      - api
 
 volumes:
   postgres-data:
-

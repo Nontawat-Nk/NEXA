@@ -1,118 +1,140 @@
 # NEXA
 
-NEXA is a foundation monorepo for a crypto market intelligence platform focused on four realtime questions:
+NEXA currently ships an infrastructure-first backend baseline for a production-oriented crypto trading research and execution platform.
 
-1. What regime is the market in right now?
-2. Which side of leverage is too crowded?
-3. Where is capital rotating across chains, sectors, and assets?
-4. Which setups are attractive and which ones look liquidation-prone?
+Included in this baseline:
 
-This repository ships a Phase-1 bootstrap that is ready to extend:
+- typed FastAPI settings
+- environment loading from repository root `.env` or `apps/api/.env`
+- SQLAlchemy engine and session management
+- declarative ORM base and runtime-state model
+- Alembic migration scaffolding
+- `/health` and `/status` endpoints
+- Docker and Docker Compose startup for API + Postgres
+- Binance market data ingestion for metadata, OHLCV, trades, klines, order book, funding, and open interest
+- Streamlit operations dashboard under `apps/dashboard`
 
-- `apps/web`: Next.js App Router dashboard
-- `apps/api`: FastAPI market intelligence API with mock/live provider abstraction
-- `apps/worker`: scheduler-first ingestion and recompute worker
-- `infra/sql`: PostgreSQL + TimescaleDB schema, views, and seeds
-- `infra/docker`: container definitions for local orchestration
-- `packages/types`: shared frontend DTOs
-- `packages/charts`: chart theming helpers
+Paper trading is the default operating mode.
 
-## Included now
+## Repository layout
 
-- Regime dashboard, capital flow map, trade radar, asset drilldown, and alerts center pages
-- REST endpoints for market overview, assets, capital flow, radar, alerts, and watchlists
-- WebSocket endpoints for market, asset, alerts, and watchlist streams
-- Mock adapters for Binance, CoinGlass, CoinGecko, DefiLlama, Dune, and Glassnode
-- Explainable signal engine with regime, squeeze risk, accumulation, distribution, momentum, crowding, and relative strength scoring
-- Timescale-ready SQL schema covering dimensions, market data, on-chain flows, fundamentals, signals, and alerts
+- `apps/api`: FastAPI application and Alembic migration config
+- `apps/dashboard`: Streamlit dashboard and monitoring UI
+- `Dockerfile`: API container image
+- `docker-compose.yml`: local API + Postgres stack
+- `Makefile`: convenience commands
 
-## Quick start
-
-### 1. Install frontend workspace deps
-
-```powershell
-npm install
-```
-
-### 2. Run the web app
-
-```powershell
-npm run dev:web
-```
-
-The UI will fall back to local mock data if the API is not running.
-
-### 3. Run the API
+## Local startup
 
 Python 3.11+ is the target runtime.
+
+1. Copy the environment file.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+2. Start Postgres and Redis.
+
+```powershell
+docker compose up -d db redis
+```
+
+3. Create and activate a virtual environment.
 
 ```powershell
 cd apps/api
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e .
+```
+
+4. Install API dependencies.
+
+```powershell
+pip install -e ".[dev]"
+```
+
+5. Run migrations.
+
+```powershell
+alembic upgrade head
+```
+
+6. Start the API.
+
+```powershell
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### 4. Run the worker
+7. Start the dashboard in a second shell.
 
 ```powershell
-cd apps/worker
+cd ..\dashboard
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e .
-python -m worker_app.main
+pip install -e ".[dev]"
+streamlit run dashboard_app/Home.py
 ```
 
-### 5. Run the full stack with Docker Compose
+## Optional Make targets
+
+From the repository root:
+
+```powershell
+make infra-up
+make api-install
+make db-migrate
+make api-dev
+make dashboard-dev
+make market-backfill
+make market-live
+```
+
+## Docker Compose startup
+
+1. Copy the environment file.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+2. Start the stack.
 
 ```powershell
 docker compose up --build
 ```
 
-## Key routes
+## Endpoints
 
-### Web
+- `GET /health`
+- `GET /status`
+- `GET /api/v1/backtests/runs`
+- `GET /api/v1/portfolio/journal`
+- `GET /api/v1/predictions/latest`
+- `GET /docs`
 
-- `/`
-- `/flows`
-- `/radar`
-- `/assets/BTC`
-- `/alerts`
+## Market data commands
 
-### API
+Historical backfill from the repository root:
 
-- `/api/v1/health`
-- `/api/v1/market/regime`
-- `/api/v1/market/overview`
-- `/api/v1/market/capital-flow`
-- `/api/v1/market/radar`
-- `/api/v1/assets`
-- `/api/v1/assets/{symbol}`
-- `/api/v1/alerts/feed`
-- `/ws/market`
-- `/ws/assets/{symbol}`
-- `/ws/alerts`
-- `/ws/watchlist/{id}`
+```powershell
+cd apps/api
+.venv\Scripts\python.exe -m app.market_data.scripts.backfill_binance --symbols BTCUSDT,ETHUSDT --intervals 1m,5m --start-time 2026-03-01T00:00:00Z --sync-funding --sync-open-interest
+```
 
-## Environment files
+Live streaming collector from the repository root:
 
-Copy these as needed:
+```powershell
+cd apps/api
+.venv\Scripts\python.exe -m app.market_data.scripts.run_binance_live --symbols BTCUSDT,ETHUSDT --intervals 1m --depth-levels 20 --depth-speed-ms 100
+```
 
-- `.env.example`
-- `apps/web/.env.example`
-- `apps/api/.env.example`
-- `apps/worker/.env.example`
+## Verification
 
-## Notes
+After startup:
 
-- The default mode is `mock`, so the app is usable immediately without external API keys.
-- Live adapters are intentionally stubbed behind `DATA_PROVIDER_MODE=live` so the provider layer can be implemented incrementally without changing API consumers.
-- The worker currently acts as a scheduler/poller foundation; persistence and queue fan-out can be layered in next.
-
-## Recommended next steps
-
-1. Wire live provider clients for Binance and CoinGlass first.
-2. Persist raw snapshots and derived scores into TimescaleDB.
-3. Add auth plus row-level alert and watchlist ownership.
-4. Add backfill, freshness monitors, and alert delivery integrations.
+```powershell
+Invoke-WebRequest http://localhost:8000/health
+Invoke-WebRequest http://localhost:8000/status
+Start-Process http://localhost:8501
+```

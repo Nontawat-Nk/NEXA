@@ -1,0 +1,18 @@
+run_name = "sample_btcusdt_walk_forward"
+interval = "1m"
+symbols = ["BTCUSDT"]
+strategies = ["spot_trend_rotation", "futures_momentum_orderflow"]
+output_root = "../../artifacts/backtests"
+
+[simulation]
+initial_capital = "100000"
+spot_fee_bps = "10"
+spot_slippage_bps = "5"
+futures_fee_bps = "4"
+futures_slippage_bps = "3"
+
+[walk_forward]
+enabled = true
+train_bars = 500
+test_bars = 250
+step_bars = 250

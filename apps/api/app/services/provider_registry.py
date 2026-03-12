@@ -11,6 +11,7 @@ from app.services.adapters.live_providers import (
     LiveDuneAdapter,
     LiveGlassnodeAdapter,
 )
+from app.services.adapters.live_support import LiveDataContext
 from app.services.adapters.mock_providers import (
     MockBinanceAdapter,
     MockCoinGeckoAdapter,
@@ -34,13 +35,14 @@ class ProviderBundle:
 def build_provider_bundle() -> ProviderBundle:
     settings = get_settings()
     if settings.data_provider_mode == "live":
+        context = LiveDataContext()
         return ProviderBundle(
-            binance=LiveBinanceAdapter(),
-            coinglass=LiveCoinGlassAdapter(),
-            coingecko=LiveCoinGeckoAdapter(),
-            defillama=LiveDefiLlamaAdapter(),
-            dune=LiveDuneAdapter(),
-            glassnode=LiveGlassnodeAdapter(),
+            binance=LiveBinanceAdapter(context),
+            coinglass=LiveCoinGlassAdapter(context),
+            coingecko=LiveCoinGeckoAdapter(context),
+            defillama=LiveDefiLlamaAdapter(context),
+            dune=LiveDuneAdapter(context),
+            glassnode=LiveGlassnodeAdapter(context),
         )
 
     binance = MockBinanceAdapter()
@@ -53,4 +55,3 @@ def build_provider_bundle() -> ProviderBundle:
         dune=MockDuneAdapter(),
         glassnode=MockGlassnodeAdapter(),
     )
-

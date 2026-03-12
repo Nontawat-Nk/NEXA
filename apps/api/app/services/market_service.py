@@ -183,7 +183,7 @@ class MarketIntelService:
                 SectorHeatmapItem(
                     name=sector.name,
                     score=self.signal_engine.compute_sector_score(sector),
-                    rs_vs_btc=sector.rs_vs_btc,
+                    rs_vs_btc=round(sector.rs_vs_btc - 50.0, 2),
                     delta_24h=round(sector.volume_acceleration - 50.0, 2),
                 )
             )
@@ -309,8 +309,8 @@ class MarketIntelService:
         return rule
 
     def get_watchlist(self, watchlist_id: int) -> WatchlistResponse:
-        names = [item.symbol for item in self.providers.binance.get_assets()[:4]]
-        return WatchlistResponse(id=watchlist_id, name="Core Momentum", items=names)
+        names = [item.symbol for item in self.providers.binance.get_assets()]
+        return WatchlistResponse(id=watchlist_id, name="Core Focus", items=names)
 
     def build_market_stream_event(self) -> Dict[str, object]:
         regime = self.get_market_regime()
@@ -342,4 +342,3 @@ class MarketIntelService:
     def build_watchlist_stream_event(self, watchlist_id: int) -> Dict[str, object]:
         watchlist = self.get_watchlist(watchlist_id)
         return {"type": "watchlist_snapshot", **watchlist.model_dump()}
-

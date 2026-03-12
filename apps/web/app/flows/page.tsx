@@ -1,8 +1,11 @@
+import { AutoRefresh } from "@/components/auto-refresh";
 import { SankeyChart } from "@/components/charts/sankey-chart";
 import { SectionCard } from "@/components/section-card";
 import { SimpleTable } from "@/components/simple-table";
 import { getCapitalFlow } from "@/lib/api";
 import { formatMoney, formatPercent } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export default async function CapitalFlowPage() {
   const flow = await getCapitalFlow();
@@ -20,6 +23,7 @@ export default async function CapitalFlowPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh intervalMs={20000} />
       <section className="panel-sheen rounded-[34px] border border-border p-7 shadow-panel">
         <p className="font-mono text-[11px] uppercase tracking-[0.34em] text-muted">Capital flow map</p>
         <h1 className="mt-4 text-4xl font-semibold text-ink">Trace liquidity from stablecoins into chains, sectors, and protocols.</h1>
@@ -90,4 +94,3 @@ export default async function CapitalFlowPage() {
     </div>
   );
 }
-
